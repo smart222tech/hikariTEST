@@ -49,6 +49,10 @@ object PvulCinemaBootstrap {
         "ARD",
         "ZDF",
         "Arte",
+        // Xcine bundles Movie4K and KinoKiste providers; Megakino is
+        // the GermanProviders implementation of the Megakino source.
+        "Xcine",
+        "Megakino",
     )
 
     private data class PluginEntry(
@@ -133,13 +137,8 @@ object PvulCinemaBootstrap {
         }
 
         val installed = store.providers()
-        val installedSources = installed
-            .filter { it.type == ProviderType.CS3 }
-            .mapNotNull { it.extra }
-            .toSet()
         val missing = germanPluginNames.filter { name ->
-            installed.none { it.type == ProviderType.CS3 && it.name.equals(name, true) } &&
-                installedSources.none { SourceUrls.anyKeyIn(it, setOf(name)) }
+            installed.none { it.type == ProviderType.CS3 && it.name.equals(name, true) }
         }
         if (missing.isEmpty()) {
             Logs.log("PVUL CINEMA", "GermanProviders: all selected plugins already installed")
