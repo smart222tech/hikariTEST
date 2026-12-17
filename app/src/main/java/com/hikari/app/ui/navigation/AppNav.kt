@@ -888,17 +888,14 @@ data class BottomTab(
 )
 
 val BottomTabs = listOf(
+    // PVUL CINEMA keeps the viewer-facing navigation focused on video,
+    // personal library and playback history. Provider administration remains
+    // available internally; it is not a primary destination for viewers.
     BottomTab(Routes.HOME, "Home", Icons.Filled.Home),
-    BottomTab(Routes.ANIME_CALENDAR, "Upcoming", Icons.Filled.CalendarMonth),
     BottomTab(Routes.SEARCH, "Search", Icons.Filled.Search),
     BottomTab(Routes.LIBRARY, "My Stuff", Icons.Filled.VideoLibrary),
-    BottomTab(Routes.MANGA, "Manga", Icons.Filled.AutoStories),
-    BottomTab(Routes.IPTV, "IPTV", Icons.Filled.LiveTv),
-    // Stats is the other off-by-default tab (Settings → Taskbar buttons): a
-    // page about what you have already watched, not something to browse to.
-    BottomTab(Routes.STATS, "Stats", Icons.Filled.BarChart),
-    BottomTab(Routes.TELEGRAM, "Telegram", Icons.Filled.Send),
-    BottomTab(Routes.EXTENSIONS, "Extensions", Icons.Filled.Extension),
+    BottomTab(Routes.HISTORY, "History", Icons.Filled.History),
+    BottomTab(Routes.DOWNLOADS, "Downloads", Icons.Filled.Download),
     BottomTab(Routes.SETTINGS, "Settings", Icons.Filled.Settings),
 )
 
