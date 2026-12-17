@@ -37,22 +37,11 @@ android {
         }
     }
 
-    // One APK per phone, plus a universal one
-    // With this on, a release build produces `app-armeabi-v7a-release.apk`,
-    // `app-arm64-v8a-release.apk` and `app-universal-release.apk` instead of a
-    // single file that carries every processor's libraries. A user can then
-    // download just their own phone's build (much less data) or the universal
-    // one that works anywhere ÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂ¢ÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂ and because only the two arm ABIs are built at
-    // all now, even the universal APK is smaller than it used to be.
-    //
-    // Every APK keeps the SAME applicationId, signing key and versionCode, so
-    // installations of one over another (and the in-app updater) all work.
+    // Produce one multi-ABI APK for phones, Android TV and Fire TV.
+    // The app adapts its UI at runtime; separate ABI APK downloads are unnecessary.
     splits {
         abi {
-            isEnable = true
-            reset()
-            include("armeabi-v7a", "arm64-v8a")
-            isUniversalApk = true
+            isEnable = false
         }
     }
 
