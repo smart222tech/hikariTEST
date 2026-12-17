@@ -1,6 +1,7 @@
 package com.hikari.app.cs3
 
 import android.content.Context
+import com.hikari.app.HikariApp
 import com.hikari.app.data.AppStore
 import com.hikari.app.data.Cs3Repo
 import com.hikari.app.data.Logs
@@ -14,6 +15,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
+import kotlinx.coroutines.delay
 
 /**
  * First-run defaults for PVUL CINEMA.
@@ -112,6 +114,7 @@ object PvulCinemaBootstrap {
                     type = ProviderType.UNIVERSAL,
                     url = base,
                     extra = config,
+                    nsfw = name.equals("Pornav", true),
                 )
             )
             existing.add(id)
@@ -121,6 +124,14 @@ object PvulCinemaBootstrap {
     }
 
     private suspend fun installGermanPlugins(context: Context, store: AppStore) {
+        // CloudStream plugins may consult the current Activity during load().
+        // Wait once here instead of making each of the seven plugin loads wait
+        // independently inside Cs3PluginManager.
+        val activityDeadline = System.currentTimeMillis() + 15_000L
+        while (HikariApp.mainActivity == null && System.currentTimeMillis() < activityDeadline) {
+            delay(200L)
+        }
+
         val installed = store.providers()
         val installedSources = installed
             .filter { it.type == ProviderType.CS3 }
