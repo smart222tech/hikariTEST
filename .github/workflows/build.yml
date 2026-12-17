@@ -361,48 +361,59 @@ jobs:
             exit 1
           fi
 
-      # ---- Collect the single universal release APK ----
-      - name: Collect universal APK
+      # ---- Collect and validate all three release APK variants ----
+      - name: Collect APK variants
         run: |
+          set -e
           OUT=app/build/outputs/apk/release
           echo "==== release output files ===="
-          ls -la "$OUT"
-          APK_UNIVERSAL="$OUT/app-release.apk"
-          if [ ! -f "$APK_UNIVERSAL" ]; then
-            APK_UNIVERSAL=$(find "$OUT" -maxdepth 1 -type f -name '*.apk' | head -n1)
-          fi
-          if [ -z "$APK_UNIVERSAL" ] || [ ! -f "$APK_UNIVERSAL" ]; then
-            echo "::error::Universal release APK was not produced."
-            exit 1
-          fi
-          echo "APK_UNIVERSAL=$(basename "$APK_UNIVERSAL")" >> "$GITHUB_ENV"
-          echo "Universal APK: $(basename "$APK_UNIVERSAL") ($(stat -c%s "$APK_UNIVERSAL") bytes)"
-
-      - name: Verify universal APK is signed
-        run: |
-          APK="app/build/outputs/apk/release/$APK_UNIVERSAL"
-          size=$(stat -c%s "$APK")
-          if [ "$size" -lt 1000000 ]; then
-            echo "::error::Universal APK is only $size bytes - signing may not be configured."
-            exit 1
-          fi
-          ls -lh "$APK"
-
-      - name: Upload build log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-log
-          path: |
-            gradle-build.log
-            gradle-test-*.log
-          if-no-files-found: ignore
+          find "$OUT" -maxdepth 1 -type f -name '*.apk' -printf '%f (%s bytes)\\n' | sort
+          UNIVERSAL=$(find "$OUT" -maxdepth 1 -type f -name '*universal*release*.apk' | head -n1)
+          ARM64=$(find "$OUT" -maxdepth 1 -type f -name '*arm64-v8a*release*.apk' | head -n1)
+          ARM32=$(find "$OUT" -maxdepth 1 -type f -name '*armeabi-v7a*release*.apk' | head -n1)
+          # AGP naming fallback: split outputs can put the ABI before the variant.
+          [ -n "$UNIVERSAL" ] || UNIVERSAL=$(find "$OUT" -maxdepth 1 -type f -name '*release*.apk' | grep -i universal | head -n1)
+          [ -n "$ARM64" ] || ARM64=$(find "$OUT" -maxdepth 1 -type f -name '*arm64*apk' | head -n1)
+          [ -n "$ARM32" ] || ARM32=$(find "$OUT" -maxdepth 1 -type f -name '*armeabi*apk' | head -n1)
+          for item in "UNIVERSAL:$UNIVERSAL" "ARM64:$ARM64" "ARM32:$ARM32"; do
+            name="${item%%:*}"; file="${item#*:}"
+            if [ -z "$file" ] || [ ! -f "$file" ]; then
+              echo "::error::Missing $name APK variant."
+              exit 1
+            fi
+            size=$(stat -c%s "$file")
+            if [ "$size" -lt 1000000 ]; then
+              echo "::error::$name APK is unexpectedly small ($size bytes)."
+              exit 1
+            fi
+            echo "$name: $file ($size bytes)"
+            echo "APK_$name=$file" >> "$GITHUB_ENV"
+          done
+          # Confirm that each APK is a valid ZIP and contains Android's manifest.
+          for file in "$UNIVERSAL" "$ARM64" "$ARM32"; do
+            unzip -t "$file" >/dev/null
+            unzip -l "$file" | grep -q 'AndroidManifest.xml' || { echo "::error::No AndroidManifest.xml in $file"; exit 1; }
+          done
 
       - name: Upload universal APK
         uses: actions/upload-artifact@v4
         with:
           name: pvul-cinema-universal-apk
-          path: app/build/outputs/apk/release/${{ env.APK_UNIVERSAL }}
+          path: ${{ env.APK_UNIVERSAL }}
+          if-no-files-found: error
+
+      - name: Upload arm64-v8a APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: pvul-cinema-arm64-v8a-apk
+          path: ${{ env.APK_ARM64 }}
+          if-no-files-found: error
+
+      - name: Upload armeabi-v7a APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: pvul-cinema-armeabi-v7a-apk
+          path: ${{ env.APK_ARM32 }}
           if-no-files-found: error
 
       # ---- TEST CHANNELS: updated on every push to main ----
