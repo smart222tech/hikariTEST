@@ -75,6 +75,12 @@ class HikariApp : Application() {
 
         private val DEFAULT_EXTENSION_REPOS = listOf(
             Cs3Repo(
+                url = "https://raw.githubusercontent.com/ibawova/GermanProviders/master/repo.json",
+                name = "German Providers",
+                description = "German-language CloudStream providers.",
+                kind = RepoKind.CS3,
+            ),
+            Cs3Repo(
                 url = "https://raw.githubusercontent.com/codegeasse1/hikari-extensions/builds/repo.json",
                 name = "Hikari Extensions",
                 description = "Official .hiki extensions for Hikari.",
@@ -228,28 +234,6 @@ class HikariApp : Application() {
         ensureAniyomiInjekt()
         initCloudStream(this)
         store = AppStore(this)
-        // PVUL CINEMA: seed the built-in Websites page on a clean install.
-        // These are browser shortcuts only; they are not registered as media scrapers.
-        appScope.launch {
-            runCatching {
-                if (store.sites().isEmpty()) {
-                    listOf(
-                        "Movie4K" to "https://movie4k.sx",
-                        "KinoKiste" to "https://kinokiste.club",
-                        "MegaKino" to "https://megakino.org",
-                        "KellerKino" to "https://kellerkino.com",
-                        "Einschalten" to "https://einschalten.in",
-                        "Seasonvar" to "https://seasonvar.ru",
-                        "LordFilm" to "https://lordfilm.homes",
-                        "Kinogo" to "https://kinogo.online",
-                        "Zona" to "https://w1.zona.im",
-                        "Pornav" to "https://pornav.net",
-                    ).forEach { (name, url) ->
-                        store.addSite(com.hikari.app.data.Site(name, url))
-                    }
-                }
-            }
-        }
         val startupAt = System.currentTimeMillis()
         runCatching {
             val tag = kotlinx.coroutines.runBlocking {
@@ -601,6 +585,13 @@ class HikariApp : Application() {
             }
             // Backfill for installs seeded before the Error repo existed.
             runCatching { store.seedCs3Repo(ERROR_REPO) }
+            // PVUL CINEMA defaults: website shortcuts, generic UniversalScraper
+            // entries, and the selected GermanProviders CloudStream plugins.
+            runCatching {
+                com.hikari.app.cs3.PvulCinemaBootstrap.seed(this@HikariApp, store)
+            }.onFailure {
+                Logs.logError("PVUL CINEMA", "Default source bootstrap failed", it)
+            }
             // First run only: install the one Stremio addon that needs nothing
             // configured — SubDL's subtitle addon — so the player's "Load from
             // internet" has somewhere to look on an install the user has not set
