@@ -37,11 +37,14 @@ android {
         }
     }
 
-    // Produce one multi-ABI APK for phones, Android TV and Fire TV.
-    // The app adapts its UI at runtime; separate ABI APK downloads are unnecessary.
+    // Produce three installable release APKs: arm64, armeabi-v7a and universal.
+    // Universal is explicitly retained for devices whose ABI is either supported ABI.
     splits {
         abi {
-            isEnable = false
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = true
         }
     }
 
