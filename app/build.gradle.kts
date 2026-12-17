@@ -67,8 +67,11 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // CI passes signing config via env vars (decoded from the SIGNING_KEY
-            // repo secret). Local builds stay unsigned.
+            // Prefer the persistent release keystore when configured.
+            // CI test builds must never be published unsigned: when repository
+            // signing secrets are absent, use Gradle's debug certificate so the
+            // APK remains installable for sideload testing. Such fallback builds
+            // are test builds; upgrading across fresh CI runs may require uninstall.
             val storePath = System.getenv("SIGNING_STORE_PATH")
             if (!storePath.isNullOrBlank()) {
                 signingConfig = signingConfigs.create("release") {
@@ -77,6 +80,8 @@ android {
                     keyAlias = System.getenv("SIGNING_KEY_ALIAS")
                     keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
                 }
+            } else {
+                signingConfig = signingConfigs.getByName("debug")
             }
         }
     }
