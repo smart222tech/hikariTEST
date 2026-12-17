@@ -33,20 +33,15 @@ object PvulCinemaBootstrap {
         "Movie4K" to "https://movie4k.sx",
         "KinoKiste" to "https://kinokiste.club",
         "MegaKino" to "https://megakino.org",
-        "KellerKino" to "https://kellerkino.com",
         "Einschalten" to "https://einschalten.in",
         "Seasonvar" to "https://seasonvar.ru",
         "LordFilm" to "https://lordfilm.homes",
         "Kinogo" to "https://kinogo.online",
-        "Zona" to "https://w1.zona.im",
-        "Pornav" to "https://pornav.net",
     )
 
     private val germanPluginNames = setOf(
-        "KellerKino",
         "EinschaltenIn",
         "FilmFrei24",
-        "FlixiTV",
         "ARD",
         "ZDF",
         "Arte",
@@ -65,10 +60,40 @@ object PvulCinemaBootstrap {
     )
 
     suspend fun seed(context: Context, store: AppStore) {
+        removeUnsupportedSources(context, store)
         seedWebsiteShortcuts(context, store)
         seedGermanRepo(store)
         seedUniversalAutoSites(context, store)
         installGermanPlugins(context, store)
+    }
+
+    /** One-time migration for installs that already received the earlier test defaults. */
+    private suspend fun removeUnsupportedSources(context: Context, store: AppStore) {
+        val prefs = context.getSharedPreferences("pvul_cinema_bootstrap", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("unsupported_sources_removed_v1", false)) return
+        val removedUrls = setOf(
+            "https://pornav.net",
+            "https://kellerkino.com",
+            "https://w1.zona.im",
+        )
+        store.sites().filter { it.url.trimEnd('/') in removedUrls }
+            .forEach { store.removeSite(it.url) }
+        val remaining = store.providers().filterNot { provider ->
+            val url = provider.url.trimEnd('/')
+            val extra = provider.extra.orEmpty()
+            val name = provider.name.trim()
+            url in removedUrls ||
+                name.equals("Pornav", true) ||
+                name.equals("KellerKino", true) ||
+                name.equals("FlixiTV", true) ||
+                extra.contains("kellerkino", true) ||
+                extra.contains("flixitv", true) ||
+                extra.contains("pornav", true) ||
+                extra.contains("w1.zona.im", true)
+        }
+        store.saveProviders(remaining)
+        prefs.edit().putBoolean("unsupported_sources_removed_v1", true).apply()
+        Logs.log("PVUL CINEMA", "removed unsupported Pornav, KellerKino, Zona and FlixiTV sources")
     }
 
     private suspend fun seedWebsiteShortcuts(context: Context, store: AppStore) {
@@ -119,7 +144,7 @@ object PvulCinemaBootstrap {
                     type = ProviderType.UNIVERSAL,
                     url = base,
                     extra = config,
-                    nsfw = name.equals("Pornav", true),
+                    nsfw = false,
                 )
             )
             existing.add(id)
