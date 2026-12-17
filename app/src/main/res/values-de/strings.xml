@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Hikari</string>
+    <string name="app_name">PVUL CINEMA</string>
     <string name="settings_language_title">App-Sprache</string>
     <string name="settings_language_subtitle">Ändert die Texte der App und die Player-Steuerung</string>
     <string name="settings_language_system">Systemstandard</string>
