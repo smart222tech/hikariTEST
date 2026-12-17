@@ -1241,11 +1241,6 @@ fun HomeScreen(nav: NavHostController) {
                         )
                     }
                 }
-                if (exploreGenresOn) {
-                    item(key = "home-explore") {
-                        HomeExploreGenresRow(onPick = onGenrePick, onMore = { showAllExplore = true })
-                    }
-                }
             }
             collectionFolderRows.forEach { c ->
                 item(key = "collection-folders|${c.id}") {
@@ -1427,13 +1422,6 @@ fun HomeScreen(nav: NavHostController) {
                             action = { Routes.navigateTab(nav, Routes.EXTENSIONS) }
                         )
                     }
-                }
-            }
-            // Television: genres live behind the same button (see the phone
-            // feed); the strip at the end of the feed is gone.
-            if (tvHome) {
-                item(key = "tv-genres-button") {
-                    HomeGenresButton(onClick = { showGenres = true })
                 }
             }
             // Breathing room after the last shelf: the floating taskbar never
