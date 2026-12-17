@@ -228,6 +228,28 @@ class HikariApp : Application() {
         ensureAniyomiInjekt()
         initCloudStream(this)
         store = AppStore(this)
+        // PVUL CINEMA: seed the built-in Websites page on a clean install.
+        // These are browser shortcuts only; they are not registered as media scrapers.
+        appScope.launch {
+            runCatching {
+                if (store.sites().isEmpty()) {
+                    listOf(
+                        "Movie4K" to "https://movie4k.sx",
+                        "KinoKiste" to "https://kinokiste.club",
+                        "MegaKino" to "https://megakino.org",
+                        "KellerKino" to "https://kellerkino.com",
+                        "Einschalten" to "https://einschalten.in",
+                        "Seasonvar" to "https://seasonvar.ru",
+                        "LordFilm" to "https://lordfilm.homes",
+                        "Kinogo" to "https://kinogo.online",
+                        "Zona" to "https://w1.zona.im",
+                        "Pornav" to "https://pornav.net",
+                    ).forEach { (name, url) ->
+                        store.addSite(com.hikari.app.data.Site(name, url))
+                    }
+                }
+            }
+        }
         val startupAt = System.currentTimeMillis()
         runCatching {
             val tag = kotlinx.coroutines.runBlocking {
